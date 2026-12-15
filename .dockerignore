@@ -31,3 +31,7 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Testing coverage files
+.coverage
+.coverage.*

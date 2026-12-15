@@ -8,6 +8,7 @@ import unittest
 from embedding.top_job_selector import TopJobSelector
 
 class TestTopJobSelector(unittest.TestCase):
+    # - - - - - - - - - top job selection & ranking - - - - - - - - - #
     def test_select_top_jobs(self):
         jobs = [
             {"title": "A", "company": "X", "location": "NY"},
@@ -22,7 +23,7 @@ class TestTopJobSelector(unittest.TestCase):
         self.assertEqual(top_jobs[0]["title"], "B")
         self.assertEqual(top_jobs[1]["title"], "A")
 
-    # Tests edge case: amount of selected jobs are fewer than the top N jobs requested
+    # - - - - - - - - - selection boundary cases - - - - - - - - - #
     def test_case_with_fewer_jobs_than_N_number(self):
         jobs = [
                 {"title": "A",

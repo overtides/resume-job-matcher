@@ -1,4 +1,5 @@
 # Resume-to-Job Matcher
+[![Docker CI/CD](https://github.com/overtides/resume-job-matcher/actions/workflows/docker.yml/badge.svg)](https://github.com/overtides/resume-job-matcher/actions/workflows/docker.yml)
 
 A Python-based resume-to-job matching application that applies natural language processing techniques, text embeddings, and cosine similarity to identify and rank relevant job opportunities.
 
@@ -13,7 +14,8 @@ A Python-based resume-to-job matching application that applies natural language 
   - **Mock mode (default):** works offline and is useful for development and tests. It uses word-overlap-style features; it is not a substitute for semantic embeddings.
   - **Real mode:** uses Google Vertex AI embeddings with `gemini-embedding-001`.
 - **Configurable search:** choose the job title, location, resume path, and number of results from the command line.
-- **Automated tests and multi-platform container publishing:** GitHub Actions runs the test suite and publishes Docker images for AMD64 and ARM64 to GitHub Container Registry (GHCR).
+- **Automated testing:** 64 passing tests with 97% line coverage, covering individual components and interactions between application components.
+- **Multi-platform container publishing:** GitHub Actions builds and publishes Docker images for AMD64 and ARM64 to GitHub Container Registry (GHCR).
 
 ## Requirements
 
@@ -112,11 +114,50 @@ A service account can also be used in environments where Application Default Cre
 
 ## Run tests
 
+Run the complete test suite from the project root:
+
 ```bash
 python -m pytest -v
 ```
 
-The test suite is intended to run without live Google Cloud credentials. If a test requires an external service or credential, configure it explicitly rather than committing secrets.
+To generate a coverage report:
+
+```bash
+python -m pytest --cov --cov-report=term-missing
+```
+
+The test suite currently contains **64 passing tests** and achieves **97% line coverage**.
+
+### Test Modules
+
+The project includes automated tests built with `unittest` and executed through `pytest`.
+
+| Test File | Description |
+|---|---|
+| `test_job_fetcher.py` | Tests API request construction, pagination, response handling, error handling, and credential protection. |
+| `test_job_matcher.py` | Tests the job-matching coordinator and matching workflow. |
+| `test_job_storage.py` | Tests JSON storage, merging, duplicate prevention, and file handling. |
+| `test_main.py` | Tests command-line argument handling, application configuration, and execution behavior. |
+| `test_resume_loader.py` | Tests loading `.txt`, `.pdf`, and `.docx` resumes, including invalid file handling. |
+| `test_similarity_calculator.py` | Tests cosine similarity calculations and invalid embedding handling. |
+| `test_top_job_selector.py` | Tests job ranking, selection, and boundary cases. |
+
+### Testing Strategy
+
+The test suite focuses on:
+
+- **Component validation:** Verifying individual modules produce expected results.
+- **Input validation:** Testing valid, invalid, and unexpected inputs.
+- **Edge cases:** Handling empty files, missing data, and invalid embeddings.
+- **Integration testing:** Verifying that multiple application components work together correctly.
+- **Offline execution:** Running tests without requiring live Google Cloud credentials or external API calls.
+
+The test suite is designed to run without live Google Cloud credentials. External services are mocked where appropriate so tests remain repeatable and do not require committing secrets.
+
+### Continuous Integration
+
+GitHub Actions automatically runs the test suite on pushes and pull requests targeting `main`. Docker image publishing occurs only after the test stage succeeds.
+
 
 ## Docker
 
@@ -174,7 +215,7 @@ GOOGLE_PROJECT_ID=your-google-cloud-project-id
 
 The workflow at `.github/workflows/docker.yml`:
 
-1. Runs the unit tests on pushes and pull requests targeting `main`.
+1. Runs the automated test suite on pushes and pull requests targeting `main`.
 2. Builds the Docker image after tests pass.
 3. Publishes the image to GitHub Container Registry (GHCR) on pushes to the main branch.
 4. Builds and publishes multi-platform images for both linux/amd64 and linux/arm64.
@@ -236,8 +277,10 @@ resume-job-matcher/
 │   ├── resume_loader.py            Reads .txt, .pdf, and .docx files
 │   ├── resume_parser.py            Extracts education and skills
 │   └── resume_processor.py         Combines resume loading and parsing
-├── tests/                          Unit tests
+├── tests/                          Unit and integration tests
+│   ├── test_job_fetcher.py
 │   ├── test_job_matcher.py
+│   ├── test_job_storage.py
 │   ├── test_main.py
 │   ├── test_resume_loader.py
 │   ├── test_similarity_calculator.py

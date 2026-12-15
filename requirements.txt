@@ -6,3 +6,4 @@ pypdf
 python-docx
 reportlab
 pytest>=7.0
+pytest-cov

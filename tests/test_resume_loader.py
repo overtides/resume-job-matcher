@@ -20,6 +20,7 @@ class TestResumeLoader(unittest.TestCase):
     def make_path(self, filename):
         return os.path.join(self.temp_dir.name, filename)
 
+    # - - - - - - - - - supported file formats - - - - - - - - - #
     def test_loads_txt_file(self):
         path = self.make_path("resume.txt")
         with open(path, "w", encoding="utf-8") as f:
@@ -49,6 +50,7 @@ class TestResumeLoader(unittest.TestCase):
         self.assertIn("EDUCATION", text)
         self.assertIn("BS Computer Science", text)
 
+    # - - - - - - - - - file extension handling - - - - - - - - - #
     def test_file_extension_is_case_insensitive(self):
         path = self.make_path("resume.TXT")
         with open(path, "w", encoding="utf-8") as f:
@@ -56,6 +58,7 @@ class TestResumeLoader(unittest.TestCase):
 
         self.assertEqual(self.loader.load(path), "hello")
 
+    # - - - - - - - - - file & input error handling - - - - - - - - - #
     def test_missing_file_returns_none(self):
         self.assertIsNone(self.loader.load(self.make_path("nope.txt")))
 
@@ -66,6 +69,7 @@ class TestResumeLoader(unittest.TestCase):
 
         self.assertIsNone(self.loader.load(path))
 
+    # - - - - - - - - - corrupt file handling - - - - - - - - - #
     def test_corrupt_pdf_returns_none(self):
         path = self.make_path("resume.pdf")
         with open(path, "w", encoding="utf-8") as f:

@@ -22,5 +22,9 @@ env/
 # Generated job data
 adzuna_jobs.json
 
+# Testing coverage files
+.coverage
+.coverage.*
+
 # Personal information
 Resume.txt
