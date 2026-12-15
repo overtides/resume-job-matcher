@@ -1,0 +1,26 @@
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+service_account.json
+key.json
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE and editor files
+.vscode/
+.DS_Store
+
+# Generated job data
+adzuna_jobs.json
+
+# Personal information
+Resume.txt

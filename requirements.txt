@@ -1,0 +1,8 @@
+requests
+python-dotenv
+numpy
+google-cloud-aiplatform
+pypdf
+python-docx
+reportlab
+pytest>=7.0

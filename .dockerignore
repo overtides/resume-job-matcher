@@ -1,0 +1,33 @@
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Google Cloud credentials
+service_account.json
+key.json
+credentials.json
+application_default_credentials.json
+
+# Git
+.git
+.gitignore
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Personal resume
+Resume.txt
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

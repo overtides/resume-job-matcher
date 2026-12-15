@@ -1,0 +1,31 @@
+Jane Doe
+(555) 010-0123
+jane.doe@example.com
+github.com/example-user
+
+EDUCATION
+Bachelor of Science in Computer Science
+Example State University, Springfield, Illinois
+Expected May 2027
+• Relevant coursework: Data Structures & Algorithms, Software Engineering, Operating Systems, Database Systems, Computer Networking
+• Dean's List (2024-2026)
+
+TECHNICAL SKILLS
+Languages: Python, Java, C++, SQL, JavaScript, HTML/CSS
+Tools: Docker, Git, GitHub, Linux, AWS
+
+PROJECTS
+Task Tracker API (Jan-Mar 2026)
+• Built a REST API in Python with Flask and MySQL to create, assign, and track team tasks.
+• Wrote unit tests that cover core endpoints and ran them automatically with GitHub Actions.
+• Packaged the service in Docker for one-command local setup.
+
+Campus Event Finder (Aug-Dec 2025)
+• Developed a web app with JavaScript, HTML/CSS, and a SQL backend for browsing student events.
+• Designed the database schema and wrote queries for search and filtering.
+• Deployed a demo on an AWS virtual machine running Linux.
+
+EXPERIENCE
+Software Engineering Intern, Example Tech Co. (Summer 2025)
+• Fixed bugs and added features in a Java service used by an internal support team.
+• Reviewed pull requests and wrote documentation for new endpoints.
