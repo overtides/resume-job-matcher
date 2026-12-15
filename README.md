@@ -13,7 +13,7 @@ A Python-based resume-to-job matching application that applies natural language 
   - **Mock mode (default):** works offline and is useful for development and tests. It uses word-overlap-style features; it is not a substitute for semantic embeddings.
   - **Real mode:** uses Google Vertex AI embeddings with `gemini-embedding-001`.
 - **Configurable search:** choose the job title, location, resume path, and number of results from the command line.
-- **Automated tests and container publishing:** GitHub Actions runs the test suite and can publish a Docker image to GitHub Container Registry (GHCR).
+- **Automated tests and multi-platform container publishing:** GitHub Actions runs the test suite and publishes Docker images for AMD64 and ARM64 to GitHub Container Registry (GHCR).
 
 ## Requirements
 
@@ -174,9 +174,10 @@ GOOGLE_PROJECT_ID=your-google-cloud-project-id
 
 The workflow at `.github/workflows/docker.yml`:
 
-1. Runs the unit tests on pushes and pull requests.
+1. Runs the unit tests on pushes and pull requests targeting `main`.
 2. Builds the Docker image after tests pass.
-3. Publishes the image to GitHub Container Registry on pushes to the repository's default branch.
+3. Publishes the image to GitHub Container Registry (GHCR) on pushes to the main branch.
+4. Builds and publishes multi-platform images for both linux/amd64 and linux/arm64.
 
 The published image is named:
 
@@ -184,12 +185,28 @@ The published image is named:
 ghcr.io/overtides/resume-job-matcher:latest
 ```
 
-A commit-specific tag is also published. The first successful workflow run must complete before the image is available. Depending on the package visibility settings, you may need to authenticate to GHCR before pulling it.
+A commit-specific tag is also published.
 
-Pull and run the published image:
+### Supported Platforms
+
+- `linux/amd64` — Intel/AMD processors.
+- `linux/arm64` — Apple Silicon Macs and other ARM64 systems.
+
+Docker automatically selects the appropriate image for the host architecture when pulling the published image. No manual `--platform` argument is necessary on supported systems.
+
+### Pull and Run the Published Image
+
+Pull the latest image:
 
 ```bash
 docker pull ghcr.io/overtides/resume-job-matcher:latest
+```
+
+Before running the container, create a local `.env` file containing your valid Adzuna API credentials.
+
+Run the application with your local environment file and a resume mounted into the container:
+
+```bash
 docker run --rm --env-file .env \
   -v "$(pwd)/Resume.txt:/app/Resume.txt:ro" \
   ghcr.io/overtides/resume-job-matcher:latest \
@@ -204,7 +221,7 @@ The workflow uses the repository-provided `GITHUB_TOKEN`; no personal access tok
 resume-job-matcher/
 ├── .github/
 │   └── workflows/
-│       └── docker.yml              GitHub Actions: tests, Docker build, GHCR publishing
+│       └── docker.yml              GitHub Actions: tests, multi-platform Docker build, GHCR publishing
 ├── embedding/
 │   ├── coordinator.py              JobMatcher: coordinates the matching workflow
 │   ├── iembedding_service.py       Abstract interface for embedding backends
