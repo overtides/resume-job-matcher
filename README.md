@@ -3,8 +3,6 @@
 
 A Python-based resume-to-job matching application that applies natural language processing techniques, text embeddings, and cosine similarity to identify and rank relevant job opportunities.
 
-![Resume-to-Job Matcher Demo](docs/demo.png)
-
 ## Features
 
 - **Resume parsing:** reads `.txt`, `.pdf`, and `.docx` files.
@@ -285,11 +283,6 @@ resume-job-matcher/
 │   ├── test_resume_loader.py
 │   ├── test_similarity_calculator.py
 │   └── test_top_job_selector.py
-├── docs/
-│   ├── demo.png                    Application screenshot
-│   ├── architecture-diagram.png    Architecture diagram
-│   ├── class-diagram.png           UML class diagram
-│   └── sequence-diagram.png        UML sequence diagram
 ├── .dockerignore                   Files excluded from Docker builds
 ├── .env.example                    Environment variable template
 ├── .gitignore                      Files excluded from Git
@@ -312,20 +305,215 @@ The diagrams below illustrate the application's architecture, component organiza
 
 Provides a high-level overview of the application's modules and how resume processing, job retrieval, embedding generation, similarity scoring, and job ranking work together.
 
-![Application Architecture](docs/architecture-diagram.png)
+```mermaid
+flowchart TB
+    subgraph IN["Inputs"]
+        R["Resume file<br/>.txt / .pdf / .docx"]
+        CLI["CLI options<br/>--resume --top --what --where --real"]
+        ENV[".env<br/>ADZUNA_APP_ID, ADZUNA_APP_KEY<br/>GOOGLE_PROJECT_ID (real mode)"]
+    end
+
+    M["main.py<br/>orchestrator (local or Docker)"]
+
+    subgraph APP["Application modules"]
+        subgraph RP["resume_processing"]
+            RPR["ResumeProcessor"] --> RL["ResumeLoader"]
+            RPR --> RPA["ResumeParser<br/>text, education, skills"]
+        end
+        subgraph JP["job_processing"]
+            JF["JobFetcher<br/>Adzuna client, max 3 pages"]
+            JS["JobStorage<br/>save() only"]
+        end
+        subgraph EM["embedding"]
+            JM["JobMatcher"]
+            IES["IEmbeddingService"]
+            ES["EmbeddingService<br/>Vertex AI"]
+            MES["MockEmbeddingService<br/>256-dim hashed word counts<br/>(default)"]
+            SC["SimilarityCalculator<br/>cosine similarity"]
+            TJS["TopJobSelector"]
+            JM --> IES
+            JM --> SC
+            JM --> TJS
+            ES -.implements.-> IES
+            MES -.implements.-> IES
+        end
+    end
+
+    subgraph EXT["External services"]
+        ADZ["Adzuna Jobs API"]
+        VTX["Google Vertex AI<br/>gemini-embedding-001<br/>(only with --real)"]
+    end
+
+    subgraph OUT["Outputs"]
+        CON["Console: ranked top N<br/>title, company, location, similarity"]
+        FILE["adzuna_jobs.json<br/>(written, never read back)"]
+    end
+
+    CLI --> M
+    ENV --> M
+    R --> M
+    M -->|1. resume path| RPR
+    M -->|2. fetch| JF
+    M -->|3. save| JS
+    M -->|4. resume text + jobs<br/>+ chosen embedding service| JM
+    JF <-->|HTTPS| ADZ
+    ES <-->|batches of 20| VTX
+    JS --> FILE
+    JM -->|top jobs| M
+    M --> CON
+```
 
 ### UML Class Diagram
 
 Illustrates the application's key classes, interfaces, dependencies, and relationships, including the interchangeable mock and Google Vertex AI embedding implementations.
 
-![UML Class Diagram](docs/class-diagram.png)
+```mermaid
+classDiagram
+    direction TB
+
+    class main {
+        <<module>>
+        +main(use_mock, resume_path, top_n, what, where)
+        +display_name(value)
+    }
+
+    namespace resume_processing {
+        class ResumeProcessor {
+            +loader: ResumeLoader
+            +parser: ResumeParser
+            +process_resume(filepath: str) dict
+        }
+        class ResumeLoader {
+            +load(filepath: str) Optional~str~
+            -_read_txt(filepath) str
+            -_read_pdf(filepath) str
+            -_read_docx(filepath) str
+        }
+        class ResumeParser {
+            +LIST_OF_SKILLS: list
+            +normalize_text(text) str
+            +section_extractor(text, start_headers, end_headers) list
+            +extract_skills(text) list
+            +extract_sections(text) dict
+        }
+    }
+
+    namespace job_processing {
+        class JobFetcher {
+            +app_id: str
+            +app_key: str
+            +country: str
+            +fetch_job_positions(what, where, results_per_page=50, max_pages=5, delay=1) list
+        }
+        class JobStorage {
+            +save(data: list, filename: str)
+            +merge(new_data, filename) list
+            +save_and_merge(new_data, filename)
+        }
+    }
+
+    namespace embedding {
+        class JobMatcher {
+            +embedding_service: IEmbeddingService
+            +similarity_calculator: SimilarityCalculator
+            +top_job_selector: TopJobSelector
+            +find_top_jobs(resume_text, jobs_data, top_n=10) list
+        }
+        class IEmbeddingService {
+            <<abstract>>
+            +generate_embeddings(texts: List~str~) List~List~float~~
+        }
+        class EmbeddingService {
+            -_client
+            +EmbeddingService(project_id: str, location: str)
+            +generate_embeddings(texts) List~List~float~~
+        }
+        class MockEmbeddingService {
+            +dims: int = 256
+            +generate_embeddings(texts) List~List~float~~
+            -_embed(text: str) List~float~
+        }
+        class SimilarityCalculator {
+            +INVALID = -1.0
+            +cosine_similarity(resume_embedding, job_embeddings)$ list~tuple~
+        }
+        class TopJobSelector {
+            +select_top_jobs(jobs, similarities, top_n=10)$ list~dict~
+        }
+    }
+
+    main ..> ResumeProcessor
+    main ..> JobFetcher
+    main ..> JobStorage
+    main ..> JobMatcher
+    main ..> MockEmbeddingService : default
+    main ..> EmbeddingService : --real
+    ResumeProcessor *-- ResumeLoader
+    ResumeProcessor *-- ResumeParser
+    JobMatcher o-- IEmbeddingService : injected
+    JobMatcher *-- SimilarityCalculator
+    JobMatcher *-- TopJobSelector
+    IEmbeddingService <|.. EmbeddingService
+    IEmbeddingService <|.. MockEmbeddingService
+```
 
 ### UML Sequence Diagram
 
 Illustrates the application's execution flow, showing how the CLI, resume processing, job fetching, embedding service, similarity calculator, and top job selector interact to produce ranked job recommendations.
 
-![UML Sequence Diagram](docs/sequence-diagram.png)
+```mermaid
+sequenceDiagram
+    actor User
+    participant M as main.py
+    participant RP as ResumeProcessor
+    participant RL as ResumeLoader
+    participant PA as ResumeParser
+    participant ES as IEmbeddingService<br/>(Mock or Vertex AI)
+    participant JF as JobFetcher
+    participant AZ as Adzuna API
+    participant JS as JobStorage
+    participant JM as JobMatcher
+    participant SC as SimilarityCalculator
+    participant TS as TopJobSelector
 
+    User->>M: python main.py [--resume --top --what --where --real]
+    M->>M: check ADZUNA_APP_ID / ADZUNA_APP_KEY
+    M->>RP: process_resume(resume_path)
+    RP->>RL: load(filepath)
+    RL-->>RP: raw text or None
+    RP->>PA: extract_sections(text)
+    PA-->>RP: {text, education, skills}
+    RP-->>M: resume_data or None
+    opt resume failed to load
+        M-->>User: "Failed to parse resume." (return None)
+    end
+    alt default (mock)
+        M->>ES: MockEmbeddingService()
+    else --real
+        M->>ES: EmbeddingService(project_id, "us-central1")
+    end
+    M->>JF: fetch_job_positions(what, where, max_pages=3)
+    loop each page until empty or error
+        JF->>AZ: GET /jobs/us/search/{page}
+        AZ-->>JF: results
+    end
+    JF-->>M: jobs
+    opt no jobs
+        M-->>User: message (return [])
+    end
+    M->>JS: save(jobs, "adzuna_jobs.json")
+    M->>JM: JobMatcher(embedding_service).find_top_jobs(resume_text, jobs, top_n)
+    JM->>ES: generate_embeddings([resume_text])
+    ES-->>JM: resume embedding
+    JM->>ES: generate_embeddings(job_descriptions)
+    ES-->>JM: job embeddings
+    JM->>SC: cosine_similarity(resume_embedding, job_embeddings)
+    SC-->>JM: [(index, score), ...]
+    JM->>TS: select_top_jobs(jobs, similarities, top_n)
+    TS-->>JM: [{title, company, location, similarity}]
+    JM-->>M: top_jobs
+    M-->>User: numbered list with similarity scores
+```
 ## Design notes
 
 The project is organized around common object-oriented design principles:
